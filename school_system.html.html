@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="نظام الغياب">
+
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3589/3589030.png">
+<link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3589/3589030.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الغياب الذكي</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; text-align: center; }
+        .card { background: white; max-width: 500px; margin: auto; padding: 25px; border-radius: 15px; shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        select, input, button { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd; box-sizing: border-box; }
+        button { background: #007bff; color: white; font-weight: bold; cursor: pointer; border: none; }
+        .student-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; }
+        #loading { color: #666; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>تسجيل غياب الطلاب</h2>
+    <input type="text" id="teacher" placeholder="اسم المعلم">
+    
+    <label>اختر الفصل:</label>
+    <select id="classSelect" onchange="filterStudents()">
+        <option value="">-- اختر الفصل --</option>
+        <option value="1/1">1/1</option>
+        <option value="1/2">1/2</option>
+    </select>
+
+    <div id="loading">جاري تحميل أسماء الطلاب...</div>
+    <div id="studentList"></div>
+
+    <button id="saveBtn" onclick="sendData()">حفظ البيانات</button>
+</div>
+
+<script>
+    const scriptURL = 'ضع_رابط_الـ_WEB_APP_هنا';
+    let allStudents = [];
+
+    // 1. جلب البيانات من جوجل شيت عند فتح الصفحة
+    window.onload = async () => {
+        try {
+            const response = await fetch(scriptURL);
+            allStudents = await response.json();
+            document.getElementById('loading').style.display = 'none';
+        } catch (e) {
+            document.getElementById('loading').innerText = "فشل تحميل الأسماء. تأكد من الإنترنت.";
+        }
+    };
+
+    // 2. فلترة الطلاب بناءً على الفصل المختار
+    function filterStudents() {
+        const selectedClass = document.getElementById('classSelect').value;
+        const listDiv = document.getElementById('studentList');
+        listDiv.innerHTML = '';
+
+        allStudents.filter(s => s[0] == selectedClass).forEach(s => {
+            listDiv.innerHTML += `
+                <div class="student-item">
+                    <span>${s[1]}</span>
+                    <input type="checkbox" value="${s[1]}" class="absent-check">
+                </div>`;
+        });
+    }
+
+    // 3. إرسال البيانات
+    async function sendData() {
+        const teacher = document.getElementById('teacher').value;
+        const className = document.getElementById('classSelect').value;
+        const absent = Array.from(document.querySelectorAll('.absent-check:checked')).map(cb => cb.value);
+
+        if (!teacher || !className) return alert("يرجى إكمال البيانات");
+
+        document.getElementById('saveBtn').disabled = true;
+        document.getElementById('saveBtn').innerText = "جاري الحفظ...";
+
+        await fetch(scriptURL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify({ teacher, className, absentStudents: absent })
+        });
+
+        alert("تم التسجيل بنجاح!");
+        location.reload();
+    }
+</script>
+</body>
+</html>
